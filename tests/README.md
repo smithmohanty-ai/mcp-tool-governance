@@ -1,0 +1,16 @@
+# Tests
+
+`pytest` runs `test_governance.py` (10 tests). The last one goes end to end through `MCPServer`.
+
+| Test | Checks |
+|---|---|
+| `test_unknown_tool_for_role_is_denied_and_audited` | An auditor can't call `get_document`; the deny is logged |
+| `test_unknown_role_is_denied` | A role missing from the policy gets nothing |
+| `test_search_never_returns_titles_from_unreadable_collections` | An analyst's search shows only finance and legal |
+| `test_explicit_collection_outside_policy_is_denied` | Asking an analyst search for `hr` is refused |
+| `test_get_document_outside_policy_looks_like_not_found` | A forbidden document returns "not found" |
+| `test_pii_redacted_for_uncleared_role` | Account and phone numbers are redacted for an analyst, and counted in the audit record |
+| `test_pii_visible_for_cleared_role` | An HR partner sees the SSN |
+| `test_limit_is_capped_by_policy` | `limit: 500` arrives at the tool as 5 |
+| `test_audit_log_hashes_arguments` | The audit file holds a hash of the arguments and no query text |
+| `test_mcp_server_end_to_end` | Three tools listed; a redacted result returned; a refusal raised as a tool error; the audit shows allow then deny |

@@ -1,0 +1,22 @@
+{
+  "roles": {
+    "analyst": {
+      "tools": ["list_collections", "search_documents", "get_document"],
+      "collections": ["finance", "legal"],
+      "max_results": 5,
+      "see_pii": false
+    },
+    "hr_partner": {
+      "tools": ["list_collections", "search_documents", "get_document"],
+      "collections": ["hr"],
+      "max_results": 5,
+      "see_pii": true
+    },
+    "auditor": {
+      "tools": ["list_collections", "search_documents"],
+      "collections": ["*"],
+      "max_results": 20,
+      "see_pii": false
+    }
+  }
+}

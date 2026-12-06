@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  participant A as Agent (MCP client)
+  participant S as server.py (MCPServer)
+  participant G as Governor (governance.py)
+  participant T as Tool (corpus.py)
+  participant L as Audit log
+  A->>S: call get_document(doc_id)
+  S->>G: governed(role, tool, args)
+  G->>G: role known? tool in allowlist? collection readable? cap limit
+  alt denied
+    G->>L: decision: deny, reason
+    G-->>S: PolicyDenied
+    S-->>A: tool error with the reason
+  else allowed
+    G->>T: run with allowed() check
+    T-->>G: result
+    G->>G: redact PII unless role is cleared
+    G->>L: decision: allow, redaction counts
+    G-->>S: result
+    S-->>A: result
+  end
