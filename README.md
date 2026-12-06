@@ -1,2 +1,71 @@
 # mcp-tool-governance
-MCP server for enterprise document tools with a poliy layer: tool allowlists, PII redaction and an auditlog.
+
+An MCP server for enterprise document tools, with the governance layer that has to sit between an agent and a content system before anyone signs off on production:
+
+- **Deny-by-default tool allowlists per role.** An auditor can search but not open documents.
+- **Collection-level access.** Search never returns titles from collections the role can't read, and fetching a forbidden document looks identical to "not found", so IDs can't be probed.
+- **PII redaction on the way out** (SSN, email, phone, account numbers) unless the role is cleared.
+- **Result caps** per role, enforced on the server whatever the model asks for.
+- **An audit record for every call**, allowed, denied or failed, with arguments hashed so the log doesn't leak queries.
+
+Built on the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) v2 (`MCPServer`).
+
+## Why a separate layer
+
+The model chooses which tool to call and with what arguments, so none of these controls can live in the prompt. They live in `governance.py`, which knows nothing about MCP. The transport (`server.py`) is a thin wrapper, so the same policy can sit in front of A2A or a REST API.
+
+```
+agent ──MCP──► server.py ──► Governor.call ──► allowlist ─► collection check ─► cap ─► tool ─► redact ─► audit
+                                     └──────────── deny ──────────────────────────────────────────► audit
+```
+
+## Quick start
+
+```bash
+pip install -e ".[dev]"
+pytest
+
+# run over stdio as a given role
+MCP_ROLE=analyst mcp-governed-docs
+```
+
+Claude Code (or any MCP client) config:
+
+```json
+{
+  "mcpServers": {
+    "governed-docs": {
+      "command": "mcp-governed-docs",
+      "env": { "MCP_ROLE": "analyst", "MCP_AUDIT_LOG": "audit.jsonl" }
+    }
+  }
+}
+```
+
+`MCP_ROLE` keeps the demo self-contained. In production the role must come from the authenticated identity on the connection (for example an OAuth token claim), never from anything the model controls.
+
+## Policy
+
+`src/mcp_tool_governance/policy.json`:
+
+| role | tools | collections | PII | max results |
+|---|---|---|---|---|
+| analyst | list, search, get | finance, legal | redacted | 5 |
+| hr_partner | list, search, get | hr | visible | 5 |
+| auditor | list, search | all | redacted | 20 |
+
+## What the tests prove
+
+- unknown roles and tools outside the allowlist are denied and audited
+- search results never include forbidden collections
+- forbidden documents return "not found"
+- PII is redacted for uncleared roles and visible for cleared ones
+- the server caps `limit` even when the model asks for 500
+- audit records contain an argument hash, not the query text
+- end to end through `MCPServer`: tools listed, redacted result returned, refusal raised as a tool error
+
+All documents in `corpus.py` are synthetic.
+
+## License
+
+MIT
