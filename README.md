@@ -1,12 +1,12 @@
 # mcp-tool-governance
 
-An MCP server for enterprise document tools, with the governance layer that has to sit between an agent and a content system before anyone signs off on production:
+An MCP server for enterprise document tools. Between the agent and the content store sits a policy layer, the part a security review asks about before anything reaches production:
 
-- **Deny-by-default tool allowlists per role.** An auditor can search but not open documents.
-- **Collection-level access.** Search never returns titles from collections the role can't read, and fetching a forbidden document looks identical to "not found", so IDs can't be probed.
-- **PII redaction on the way out** (SSN, email, phone, account numbers) unless the role is cleared.
-- **Result caps** per role, enforced on the server whatever the model asks for.
-- **An audit record for every call**, allowed, denied or failed, with arguments hashed so the log doesn't leak queries.
+- Each role gets an explicit list of tools, and anything not listed is denied. An auditor can search but can't open documents.
+- Search never returns titles from collections the role can't read. Asking for a forbidden document returns the same "not found" as a missing one, so IDs can't be probed.
+- SSNs, emails, phone numbers and account numbers are redacted from results unless the role is cleared to see them.
+- Result counts are capped per role on the server, whatever limit the model asks for.
+- Every call is audited, whether allowed, denied or failed. Arguments are stored as a hash, so the log doesn't leak queries.
 
 Built on the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) v2 (`MCPServer`).
 
