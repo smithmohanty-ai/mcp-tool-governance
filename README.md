@@ -61,7 +61,7 @@ Claude Code (or any MCP client) config:
 - forbidden documents return "not found"
 - PII is redacted for uncleared roles and visible for cleared ones
 - the server caps `limit` even when the model asks for 500
-- audit records contain an argument hash, not the query text
+- audit records store a hash of the arguments, and the query text never appears in them
 - end to end through `MCPServer`: tools listed, redacted result returned, refusal raised as a tool error
 
 All documents in `corpus.py` are synthetic.
@@ -69,3 +69,9 @@ All documents in `corpus.py` are synthetic.
 ## License
 
 MIT
+
+## Docs
+
+- [docs/overview.md](docs/overview.md): one call from start to finish, the roles, and edge cases. Also as a [PDF](docs/mcp-tool-governance-overview.pdf) and [slides](docs/mcp-tool-governance-overview.pptx).
+- [docs/running-it.md](docs/running-it.md): what it takes to run this against a real document store.
+- [src/mcp_tool_governance/README.md](src/mcp_tool_governance/README.md): module by module. [tests/README.md](tests/README.md): what each test checks.
