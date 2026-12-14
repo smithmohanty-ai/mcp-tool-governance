@@ -60,7 +60,7 @@ Claude Code (or any MCP client) config:
 - search results never include forbidden collections
 - forbidden documents return "not found"
 - PII is redacted for uncleared roles and visible for cleared ones
-- the server caps `limit` even when the model asks for 500
+- the server caps `limit` even when the model asks for 500, and a negative `limit` can't get around the cap
 - audit records store a hash of the arguments, and the query text never appears in them
 - end to end through `MCPServer`: tools listed, redacted result returned, refusal raised as a tool error
 

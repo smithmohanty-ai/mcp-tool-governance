@@ -107,7 +107,9 @@ class Governor:
             if coll is not None and not rp.can_read(coll):
                 raise PolicyDenied(f"role '{role}' may not read collection '{coll}'")
             if "limit" in args:
-                args = {**args, "limit": min(int(args["limit"]), rp.max_results)}
+                # Clamp both ends: a negative limit would act as a negative slice
+                # bound in the tool (hits[:-1]) and return nearly everything.
+                args = {**args, "limit": max(0, min(int(args["limit"]), rp.max_results))}
             result = fn(**args, allowed=rp.can_read)
         except PolicyDenied as exc:
             self.audit.write(**base, decision="deny", reason=str(exc))

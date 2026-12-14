@@ -65,6 +65,17 @@ def test_limit_is_capped_by_policy(gov):
     assert seen["limit"] == 5
 
 
+@pytest.mark.parametrize("asked", [-1, -40, 0])
+def test_non_positive_limit_cannot_bypass_the_cap(gov, asked):
+    # A negative slice bound (hits[:-1]) returns almost everything, so the cap
+    # must clamp from below as well as above.
+    def fake_search(query, allowed, collection=None, limit=5):
+        return list(range(50))[:limit]
+
+    hits = gov.call("analyst", "search_documents", {"query": "x", "limit": asked}, fake_search)
+    assert hits == []
+
+
 def test_audit_log_hashes_arguments(tmp_path):
     path = tmp_path / "audit.jsonl"
     g = Governor(Policy.load(DEFAULT_POLICY), AuditLog(path))

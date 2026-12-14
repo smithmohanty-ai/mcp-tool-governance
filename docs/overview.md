@@ -52,6 +52,7 @@ A role that isn't listed gets nothing. A tool that isn't in a role's list is den
 | Search across collections | Results from collections the role can't read are dropped before they leave the tool, titles included |
 | `get_document` on a forbidden ID | Returns "not found", the same as a missing ID, so a role can't probe which IDs exist |
 | `limit: 500` from the model | Cut to the role's maximum on the server |
+| `limit: -1` from the model | Raised to 0, so a negative slice bound can't return nearly every hit |
 | Denied call | Raised to the client as a tool error with the reason, and written to the audit log as `deny` |
 | Tool failure | Written to the audit log as `error` with the exception type |
 | Audit record | Timestamp, role, tool, a 16-character SHA-256 of the arguments, decision, and redaction counts. Query text is never stored |
