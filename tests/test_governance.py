@@ -99,3 +99,14 @@ def test_mcp_server_end_to_end():
     assert names == {"list_collections", "search_documents", "get_document"}
     assert not ok.is_error and "[ACCOUNT]" in ok.content[0].text
     assert [r["decision"] for r in gov.audit.records] == ["allow", "deny"]
+
+
+def test_error_audit_record_does_not_echo_raw_arguments(gov):
+    # Tool errors often quote their input ("document 'hr-001' not found").
+    # The audit log must keep only the hash, so the reason carries no exception text.
+    with pytest.raises(LookupError):
+        gov.call("analyst", "get_document", {"doc_id": "hr-001"}, corpus.get_document)
+    rec = gov.audit.records[-1]
+    assert rec["decision"] == "error"
+    assert "hr-001" not in json.dumps(rec)
+    assert rec["reason"] == "LookupError"

@@ -115,7 +115,9 @@ class Governor:
             self.audit.write(**base, decision="deny", reason=str(exc))
             raise
         except Exception as exc:
-            self.audit.write(**base, decision="error", reason=f"{type(exc).__name__}: {exc}")
+            # Record the exception type only: tool error messages often quote their
+            # arguments (a doc id, a query), which the audit log must never hold raw.
+            self.audit.write(**base, decision="error", reason=type(exc).__name__)
             raise
         counts: dict[str, int] = {}
         if not rp.see_pii:
