@@ -11,7 +11,9 @@ Every tool call goes through `Governor.call`, which:
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -73,11 +75,22 @@ def redact(value: Any, counts: dict[str, int]) -> Any:
 
 
 class AuditLog:
-    """Append-only JSONL. Arguments are hashed so the log itself doesn't leak queries."""
+    """Append-only JSONL. Arguments are stored as a keyed digest so the log itself doesn't leak queries.
 
-    def __init__(self, path: str | Path | None):
+    The digest is an HMAC, not a bare hash: doc ids and short queries come from a small space,
+    and a plain SHA-256 of them can be reversed by hashing every candidate. Pass the same `key`
+    across restarts to correlate records between runs; without one, a random key is drawn per
+    process, so identical calls still match within one run but not across runs.
+    """
+
+    def __init__(self, path: str | Path | None, key: bytes | None = None):
         self.path = Path(path) if path else None
         self.records: list[dict] = []
+        self._key = key or os.urandom(32)
+
+    def digest(self, args: dict) -> str:
+        msg = json.dumps(args, sort_keys=True).encode()
+        return hmac.new(self._key, msg, hashlib.sha256).hexdigest()[:16]
 
     def write(self, **rec: Any) -> None:
         rec = {"ts": round(time.time(), 3), **rec}
@@ -87,10 +100,6 @@ class AuditLog:
                 fh.write(json.dumps(rec) + "\n")
 
 
-def _args_hash(args: dict) -> str:
-    return hashlib.sha256(json.dumps(args, sort_keys=True).encode()).hexdigest()[:16]
-
-
 class Governor:
     def __init__(self, policy: Policy, audit: AuditLog):
         self.policy = policy
@@ -98,7 +107,7 @@ class Governor:
 
     def call(self, role: str, tool: str, args: dict, fn: Callable[..., Any],
              collection_of: Callable[[dict], str | None] | None = None) -> Any:
-        base = {"role": role, "tool": tool, "args_sha256": _args_hash(args)}
+        base = {"role": role, "tool": tool, "args_hmac": self.audit.digest(args)}
         try:
             rp = self.policy.for_role(role)
             if tool not in rp.tools:

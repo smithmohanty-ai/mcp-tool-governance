@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 
 import pytest
@@ -82,7 +83,19 @@ def test_audit_log_hashes_arguments(tmp_path):
     g.call("analyst", "search_documents", {"query": "wire instructions"}, corpus.search_documents)
     rec = json.loads(path.read_text().splitlines()[0])
     assert "wire" not in json.dumps(rec)
-    assert len(rec["args_sha256"]) == 16
+    assert len(rec["args_hmac"]) == 16
+
+
+def test_audit_digest_is_keyed_so_guessable_arguments_cannot_be_reversed():
+    # Doc ids and short queries come from a small space. A plain SHA-256 of them can be
+    # reversed by hashing every candidate, so the digest must depend on a secret key.
+    args = {"doc_id": "hr-001"}
+    plain = hashlib.sha256(json.dumps(args, sort_keys=True).encode()).hexdigest()[:16]
+    a, b = AuditLog(None, key=b"k1"), AuditLog(None, key=b"k2")
+    assert a.digest(args) != plain
+    assert a.digest(args) != b.digest(args)
+    # Same key, same arguments: records can still be correlated within one log.
+    assert a.digest(args) == AuditLog(None, key=b"k1").digest(dict(args))
 
 
 def test_mcp_server_end_to_end():

@@ -1,6 +1,6 @@
 # Tests
 
-`pytest` runs `test_governance.py` (10 tests). The last one goes end to end through `MCPServer`.
+`pytest` runs `test_governance.py` (15 test cases, counting the parametrized ones). The last one goes end to end through `MCPServer`.
 
 | Test | Checks |
 |---|---|
@@ -13,4 +13,5 @@
 | `test_pii_visible_for_cleared_role` | An HR partner sees the SSN |
 | `test_limit_is_capped_by_policy` | `limit: 500` arrives at the tool as 5 |
 | `test_audit_log_hashes_arguments` | The audit file holds a hash of the arguments and no query text |
+| `test_audit_digest_is_keyed_so_guessable_arguments_cannot_be_reversed` | The argument hash is an HMAC: it differs from a plain SHA-256, differs between keys, and matches for the same key |
 | `test_mcp_server_end_to_end` | Three tools listed; a redacted result returned; a refusal raised as a tool error; the audit shows allow then deny |

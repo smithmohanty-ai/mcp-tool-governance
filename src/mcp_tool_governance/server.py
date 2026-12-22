@@ -20,8 +20,9 @@ DEFAULT_POLICY = Path(__file__).with_name("policy.json")
 
 
 def build_server(role: str, policy_path: str | Path = DEFAULT_POLICY,
-                 audit_path: str | Path | None = None) -> tuple[MCPServer, Governor]:
-    gov = Governor(Policy.load(policy_path), AuditLog(audit_path))
+                 audit_path: str | Path | None = None,
+                 audit_key: bytes | None = None) -> tuple[MCPServer, Governor]:
+    gov = Governor(Policy.load(policy_path), AuditLog(audit_path, key=audit_key))
 
     def governed(tool, args, fn, **kw):
         # Expected refusals go back to the client as tool errors with a safe message.
@@ -58,8 +59,10 @@ def build_server(role: str, policy_path: str | Path = DEFAULT_POLICY,
 
 def main() -> None:
     role = os.environ.get("MCP_ROLE", "analyst")
+    key = os.environ.get("MCP_AUDIT_KEY")  # from a secret store; unset means a random key per run
     server, _ = build_server(role, os.environ.get("MCP_POLICY", DEFAULT_POLICY),
-                             os.environ.get("MCP_AUDIT_LOG", "audit.jsonl"))
+                             os.environ.get("MCP_AUDIT_LOG", "audit.jsonl"),
+                             key.encode() if key else None)
     server.run("stdio")
 
 

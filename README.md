@@ -6,7 +6,7 @@ An MCP server for enterprise document tools. Between the agent and the content s
 - Search never returns titles from collections the role can't read. Asking for a forbidden document returns the same "not found" as a missing one, so IDs can't be probed.
 - SSNs, emails, phone numbers and account numbers are redacted from results unless the role is cleared to see them.
 - Result counts are capped per role on the server, whatever limit the model asks for.
-- Every call is audited, whether allowed, denied or failed. Arguments are stored as a hash, so the log doesn't leak queries.
+- Every call is audited, whether allowed, denied or failed. Arguments are stored as a keyed hash (HMAC), so the log doesn't leak queries and guessable values like document ids can't be recovered by hashing every candidate.
 
 Built on the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) v2 (`MCPServer`).
 
@@ -61,7 +61,7 @@ Claude Code (or any MCP client) config:
 - forbidden documents return "not found"
 - PII is redacted for uncleared roles and visible for cleared ones
 - the server caps `limit` even when the model asks for 500, and a negative `limit` can't get around the cap
-- audit records store a hash of the arguments, and the query text never appears in them
+- audit records store a keyed hash of the arguments, the query text never appears in them, and the hash differs from a plain SHA-256 of the same arguments
 - end to end through `MCPServer`: tools listed, redacted result returned, refusal raised as a tool error
 
 All documents in `corpus.py` are synthetic.

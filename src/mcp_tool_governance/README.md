@@ -7,7 +7,9 @@
 | `corpus.py` | `list_collections`, `search_documents`, `get_document` | Five synthetic documents in finance, hr and legal. Each function takes an `allowed(collection)` callback from the policy |
 | `policy.json` | n/a | Roles: analyst, hr_partner, auditor. See [docs/overview.md](../../docs/overview.md) |
 
-Environment for `main()`: `MCP_ROLE` (default `analyst`), `MCP_POLICY`, `MCP_AUDIT_LOG` (default `audit.jsonl`).
+Environment for `main()`: `MCP_ROLE` (default `analyst`), `MCP_POLICY`, `MCP_AUDIT_LOG` (default `audit.jsonl`),
+`MCP_AUDIT_KEY` (HMAC key for argument hashes in the audit log; unset means a random key per run, so records
+match within a run but not across runs).
 
 To add a tool: write the function with an `allowed` parameter, register it in `server.py` through `governed()`,
 list it for the roles that may use it in `policy.json`, and add an allowed and a denied test.
