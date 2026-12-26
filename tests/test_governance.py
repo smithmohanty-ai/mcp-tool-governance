@@ -26,6 +26,19 @@ def test_unknown_role_is_denied(gov):
         gov.call("intern", "list_collections", {}, corpus.list_collections)
 
 
+@pytest.mark.parametrize("role, expected", [
+    ("analyst", {"finance", "legal"}),
+    ("hr_partner", {"hr"}),
+    ("auditor", {"finance", "hr", "legal"}),  # "*" grants every collection
+])
+def test_list_collections_shows_only_readable_collections(gov, role, expected):
+    # Collections outside the role's policy must not appear at all, not even as names.
+    listed = gov.call(role, "list_collections", {}, corpus.list_collections)
+    assert {c["name"] for c in listed} == expected
+    assert all(c["documents"] > 0 for c in listed)
+    assert gov.audit.records[-1]["decision"] == "allow"
+
+
 def test_search_never_returns_titles_from_unreadable_collections(gov):
     hits = gov.call("analyst", "search_documents", {"query": "enrollment onboarding invoice", "limit": 10},
                     corpus.search_documents)
